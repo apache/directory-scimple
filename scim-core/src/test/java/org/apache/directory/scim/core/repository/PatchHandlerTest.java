@@ -20,6 +20,7 @@
 package org.apache.directory.scim.core.repository;
 
 import org.apache.directory.scim.core.schema.SchemaRegistry;
+import org.apache.directory.scim.spec.exception.UnsupportedFilterException;
 import org.apache.directory.scim.spec.extension.EnterpriseExtension;
 import org.apache.directory.scim.spec.filter.FilterParseException;
 import org.apache.directory.scim.spec.patch.PatchOperation;
@@ -34,11 +35,14 @@ import org.apache.directory.scim.spec.resources.PhoneNumber;
 import org.apache.directory.scim.spec.resources.ScimGroup;
 import org.apache.directory.scim.spec.resources.ScimUser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.apache.directory.scim.spec.patch.PatchOperation.Type.*;
 import static java.util.Map.entry;
 import static org.apache.directory.scim.test.assertj.ScimpleAssertions.scimAssertThat;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Map;
@@ -291,6 +295,41 @@ public class PatchHandlerTest {
     assertThat(updatedUser.getAddresses().get(0).getPostalCode()).isEqualTo("01234");
     assertThat(updatedUser.getAddresses().get(1).getPostalCode()).isEqualTo("7331");
  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+    "addresses[primary ne \"True\"].postalCode",
+    "addresses[primary ne true].postalCode",
+    "addresses[type ne \"work\"].postalCode",
+    "addresses[type sw \"home\"].postalCode",
+    // pr isn't a comparison at all
+    "addresses[streetAddress pr].postalCode",
+  })
+  public void applyAddWithNonEqFilterAndNoMatchIsRejected(String path) {
+    // with no match, only eq tells us what to put in the new item
+    ScimUser user = user().setAddresses(List.of(
+      new Address()
+        .setType("work")
+        .setPostalCode("01234")
+        .setPrimary(true)
+    ));
+
+    PatchOperation op = patchOperation(ADD, path, "99999");
+    assertThatThrownBy(() -> patchHandler.apply(user, List.of(op)))
+      .isInstanceOf(UnsupportedFilterException.class)
+      .hasMessageContaining("'eq'");
+  }
+
+  @Test
+  public void applyReplacePrimaryWithNullUnassignsIt() {
+    // null clears the attribute (RFC 7643 section 2.5)
+    PatchOperation op = patchOperation(REPLACE, "emails[type eq \"work\"].primary", null);
+    ScimUser updatedUser = patchHandler.apply(user(), List.of(op));
+
+    // Email.primary defaults to false
+    assertThat(updatedUser.getEmails()).hasSize(2);
+    assertThat(updatedUser.getEmails().get(0).getPrimary()).isFalse();
+  }
 
   @Test
   public void applyRemoveAttributeWithFilter() {

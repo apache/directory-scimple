@@ -191,7 +191,7 @@ public class DefaultPatchHandler implements PatchHandler {
 
   private static void checkPrimary(String subAttributeName, Collection<Map<String, Object>> items, Object value)
   {
-    if (subAttributeName.equals(PRIMARY) && value.equals(true)) {
+    if (subAttributeName.equals(PRIMARY) && Boolean.TRUE.equals(value)) {
       // reset all other values with primary -> false
       items.forEach(item -> {
         if (item.containsKey(PRIMARY)) {
@@ -314,8 +314,10 @@ public class DefaultPatchHandler implements PatchHandler {
       // values for example in the expression `emails[type eq "work"].value` with a patch value of `foo@example.com`
       // the map will contain `type: "work", value: "foo@example.com"`
       if (!matchFound) {
-        if (!(valuePathExpression.getAttributeExpression() instanceof AttributeComparisonExpression comparisonExpression)) {
-          throw new UnsupportedFilterException("Attribute cannot be added, only comparison expressions are supported when the existing item does not exist.");
+        // only eq tells us what to put in the new item
+        if (!(valuePathExpression.getAttributeExpression() instanceof AttributeComparisonExpression comparisonExpression)
+          || comparisonExpression.getOperation() != CompareOperator.EQ) {
+          throw new UnsupportedFilterException("Attribute cannot be added, only 'eq' comparison expressions are supported when the existing item does not exist.");
         }
         checkPrimary(subAttributeName, items, value);
 
