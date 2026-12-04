@@ -19,6 +19,7 @@
 
 package org.apache.directory.scim.core.repository;
 
+import org.apache.directory.scim.spec.exception.InvalidValueException;
 import org.apache.directory.scim.spec.exception.UnsupportedFilterException;
 import org.apache.directory.scim.spec.exception.MutabilityException;
 import org.apache.directory.scim.spec.patch.PatchOperation;
@@ -40,6 +41,7 @@ public interface PatchHandler {
    * @param <T> The type of ScimResource.
    * @throws UnsupportedFilterException if the patch operations are invalid.
    * @throws MutabilityException if an attribute is not allowed to be updated.
+   * @throws InvalidValueException if a patch value doesn't fit its attribute's type.
    */
   <T extends ScimResource> T apply(final T original, final List<PatchOperation> patchOperations);
 }

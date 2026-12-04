@@ -29,6 +29,7 @@ import org.apache.directory.scim.protocol.Constants;
 import org.apache.directory.scim.protocol.ErrorMessageType;
 import org.apache.directory.scim.protocol.data.ErrorResponse;
 import org.apache.directory.scim.protocol.exception.ScimException;
+import org.apache.directory.scim.spec.exception.InvalidValueException;
 import org.apache.directory.scim.spec.exception.MutabilityException;
 import org.apache.directory.scim.spec.exception.ResourceException;
 import org.apache.directory.scim.spec.exception.UnsupportedFilterException;
@@ -121,6 +122,14 @@ class ExceptionMapperTest {
   }
 
   @Test
+  void invalidValueExceptionMapper_returnsInvalidValue() {
+    InvalidValueExceptionMapper mapper = new InvalidValueExceptionMapper();
+    InvalidValueException exception = new InvalidValueException("Invalid value for boolean attribute 'primary': yes");
+    Response response = mapper.toResponse(exception);
+    assertScimErrorResponse(response, 400, ErrorMessageType.INVALID_VALUE, "Invalid value for boolean attribute 'primary': yes");
+  }
+
+  @Test
   void webApplicationExceptionMapper_preservesStatus() {
     WebApplicationExceptionMapper mapper = new WebApplicationExceptionMapper();
     WebApplicationException exception = new WebApplicationException("not allowed", Status.METHOD_NOT_ALLOWED);
@@ -172,6 +181,7 @@ class ExceptionMapperTest {
     assertContentType(new FilterParseExceptionMapper().toResponse(new FilterParseException("bad")));
     assertContentType(new UnsupportedFilterExceptionMapper().toResponse(new UnsupportedFilterException("unsupported")));
     assertContentType(new MutabilityExceptionMapper().toResponse(new MutabilityException("immutable")));
+    assertContentType(new InvalidValueExceptionMapper().toResponse(new InvalidValueException("invalid")));
     assertContentType(new WebApplicationExceptionMapper().toResponse(new WebApplicationException("err", Status.BAD_REQUEST)));
     assertContentType(new UnsupportedOperationExceptionMapper().toResponse(new UnsupportedOperationException("nope")));
     assertContentType(new GenericExceptionMapper().toResponse(new RuntimeException("fail")));

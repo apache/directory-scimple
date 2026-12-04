@@ -25,6 +25,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.directory.scim.core.json.ObjectMapperFactory;
 import org.apache.directory.scim.core.schema.SchemaRegistry;
+import org.apache.directory.scim.spec.exception.InvalidValueException;
 import org.apache.directory.scim.spec.exception.MutabilityException;
 import org.apache.directory.scim.spec.exception.UnsupportedFilterException;
 import org.apache.directory.scim.spec.filter.AttributeComparisonExpression;
@@ -201,6 +202,35 @@ public class DefaultPatchHandler implements PatchHandler {
     }
   }
 
+  /**
+   * Turns {@code "true"} or {@code "false"} (any case) into a Boolean for boolean sub-attributes. Other types pass
+   * through untouched.
+   *
+   * @throws InvalidValueException if a boolean sub-attribute gets anything else
+   */
+  private static Object multiValueItemValue(Attribute subAttribute, Object value) {
+    // null clears the attribute (RFC 7643 section 2.5)
+    if (subAttribute == null || subAttribute.getType() != Type.BOOLEAN || value == null) {
+      return value;
+    }
+    return FilterExpressions.toBoolean(value)
+      .orElseThrow(() -> new InvalidValueException("Invalid value for boolean attribute '" + subAttribute.getName() + "': " + value));
+  }
+
+  /**
+   * Like {@link #multiValueItemValue}, but for the filter value copied into a new item, so a bad value is a filter
+   * error.
+   *
+   * @throws UnsupportedFilterException if a boolean sub-attribute gets anything else
+   */
+  private static Object filterItemValue(Attribute subAttribute, Object compareValue) {
+    if (subAttribute == null || subAttribute.getType() != Type.BOOLEAN) {
+      return compareValue;
+    }
+    return FilterExpressions.toBoolean(compareValue)
+      .orElseThrow(() -> new UnsupportedFilterException("Invalid filter, '" + compareValue + "' is not a valid value for boolean attribute '" + subAttribute.getName() + "'"));
+  }
+
   private interface PatchOperationHandler {
 
     default <T extends ScimResource> void applyValue(final T source, Map<String, Object> sourceAsMap, Schema schema, Attribute attribute, ValuePathExpression valuePathExpression, Object value) {
@@ -299,14 +329,15 @@ public class DefaultPatchHandler implements PatchHandler {
       Collection<Map<String, Object>> items = (Collection<Map<String, Object>>) sourceAsMap.getOrDefault(attributeName, new ArrayList<Map<String, Object>>());
       Predicate<Object> pred = FilterExpressions.inMemoryMap(valuePathExpression.getAttributeExpression(), schema);
       String subAttributeName = valuePathExpression.getAttributePath().getSubAttributeName();
+      Object itemValue = multiValueItemValue(attribute.getAttribute(subAttributeName), value);
 
       boolean matchFound = false;
       for (Map<String, Object> item : items) {
         if (pred.test(item)) {
           matchFound = true;
           checkMutability(attribute, item.get(subAttributeName));
-          checkPrimary(subAttributeName, items, value);
-          item.put(subAttributeName, value);
+          checkPrimary(subAttributeName, items, itemValue);
+          item.put(subAttributeName, itemValue);
         }
       }
 
@@ -319,12 +350,15 @@ public class DefaultPatchHandler implements PatchHandler {
           || comparisonExpression.getOperation() != CompareOperator.EQ) {
           throw new UnsupportedFilterException("Attribute cannot be added, only 'eq' comparison expressions are supported when the existing item does not exist.");
         }
-        checkPrimary(subAttributeName, items, value);
+        checkPrimary(subAttributeName, items, itemValue);
+
+        String filterAttributeName = comparisonExpression.getAttributePath().getSubAttributeName();
+        Object filterValue = filterItemValue(attribute.getAttribute(filterAttributeName), comparisonExpression.getCompareValue());
 
         // Add a new mutable map
         items.add(new HashMap<>(Map.of(
-          comparisonExpression.getAttributePath().getSubAttributeName(), comparisonExpression.getCompareValue(),
-          subAttributeName, value)));
+          filterAttributeName, filterValue,
+          subAttributeName, itemValue)));
       }
 
       sourceAsMap.put(attributeName, items);
@@ -370,17 +404,18 @@ public class DefaultPatchHandler implements PatchHandler {
       // apply expression filter
       Collection<Map<String, Object>> items = (Collection<Map<String, Object>>) sourceAsMap.get(attributeName);
       Predicate<Object> pred = FilterExpressions.inMemoryMap(valuePathExpression.getAttributeExpression(), schema);
+      String subAttributeName = valuePathExpression.getAttributePath().getSubAttributeName();
+      Object itemValue = multiValueItemValue(attribute.getAttribute(subAttributeName), value);
 
       List<Map<String, Object>> updatedCollection = items.stream()
         .map(item -> {
           // find items that need to be updated
           if (pred.test(item)) {
-            String subAttributeName = valuePathExpression.getAttributePath().getSubAttributeName();
             // if there is a sub-attribute set it, otherwise replace the whole item
             if (item.containsKey(subAttributeName)) {
               checkMutability(attribute.getAttribute(subAttributeName), item.get(subAttributeName));
-              checkPrimary(subAttributeName, items, value);
-              item.put(subAttributeName, value);
+              checkPrimary(subAttributeName, items, itemValue);
+              item.put(subAttributeName, itemValue);
             } else {
               item = (Map<String, Object>) value;
             }
