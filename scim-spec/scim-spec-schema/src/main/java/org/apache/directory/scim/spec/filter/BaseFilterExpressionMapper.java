@@ -42,7 +42,7 @@ public abstract class BaseFilterExpressionMapper<R> implements BiFunction<Filter
 
     // attribute EQ "something"
     if (expression instanceof AttributeComparisonExpression comparisonExpression) {
-      return apply(comparisonExpression, attributeContainer);
+      return apply(coerceCompareValue(comparisonExpression, attributeContainer), attributeContainer);
     }
     // (attribute EQ "something") AND (otherAttribute EQ "something else")
     else if (expression instanceof LogicalExpression logicalExpression) {
@@ -92,22 +92,68 @@ public abstract class BaseFilterExpressionMapper<R> implements BiFunction<Filter
     throw new IllegalArgumentException("FilterExpression '" + expression + "' is not supported");
   }
 
-  protected static Schema.Attribute attribute(AttributeContainer attributeContainer, AttributeReference attributeReference) {
-    String baseAttributeName = attributeReference.getAttributeName();
-
-    Schema.Attribute schemaAttribute = attributeContainer.getAttribute(baseAttributeName);
-    if (schemaAttribute == null) {
-      log.warn("Invalid filter: attribute '" + baseAttributeName + "' is NOT a valid SCIM attribute.");
-      return null;
+  /**
+   * Turns {@code primary eq "True"} into {@code primary eq true}, so subclasses see a Boolean.
+   * <p>
+   * The parser has no schema, so a quoted literal is always a String. Only eq and ne on BOOLEAN attributes are
+   * converted, anything else comes back unchanged.
+   */
+  private static AttributeComparisonExpression coerceCompareValue(AttributeComparisonExpression expression, AttributeContainer attributeContainer) {
+    CompareOperator operation = expression.getOperation();
+    // leave other operators alone, a subclass may rely on the String
+    if ((operation != CompareOperator.EQ && operation != CompareOperator.NE)
+      || !(expression.getCompareValue() instanceof String)) {
+      return expression;
     }
+    AttributeReference attributeReference = expression.getAttributePath();
+    if (attributeContainer == null || attributeReference == null || !isInContainerSchema(attributeContainer, attributeReference)) {
+      return expression;
+    }
+    Schema.Attribute attribute = resolveAttribute(attributeContainer, attributeReference);
+    if (attribute == null || attribute.getType() != Schema.Attribute.Type.BOOLEAN) {
+      return expression;
+    }
+    // not "true" or "false", so pass it through and let the subclass decide
+    return FilterExpressions.toBoolean(expression.getCompareValue())
+      .map(booleanValue -> new AttributeComparisonExpression(attributeReference, operation, booleanValue))
+      .orElse(expression);
+  }
 
+  /**
+   * True if the reference has no URN, or its URN is the container's schema. Stops an extension attribute from picking
+   * up the type of a core attribute with the same name.
+   */
+  private static boolean isInContainerSchema(AttributeContainer attributeContainer, AttributeReference attributeReference) {
+    if (!attributeReference.isFullyQualified()) {
+      return true;
+    }
+    // not getUrn(), that's the URN of the Schema resource type itself
+    String schemaUrn = null;
+    if (attributeContainer instanceof Schema schema) {
+      schemaUrn = schema.getId();
+    } else if (attributeContainer instanceof Schema.Attribute attribute) {
+      schemaUrn = attribute.getSchemaUrn();
+    }
+    return attributeReference.getUrn().equals(schemaUrn);
+  }
+
+  /**
+   * Finds the attribute (and sub-attribute) by name, or null if there isn't one.
+   */
+  private static Schema.Attribute resolveAttribute(AttributeContainer attributeContainer, AttributeReference attributeReference) {
+    Schema.Attribute schemaAttribute = attributeContainer.getAttribute(attributeReference.getAttributeName());
     String subAttribute = attributeReference.getSubAttributeName();
-    if (subAttribute != null) {
+    if (schemaAttribute != null && subAttribute != null) {
       schemaAttribute = schemaAttribute.getAttribute(subAttribute);
-      if (schemaAttribute == null) {
-        log.warn("Invalid filter: attribute '" + attributeReference.getFullyQualifiedAttributeName() + "' is NOT a valid SCIM attribute.");
-        return null;
-      }
+    }
+    return schemaAttribute;
+  }
+
+  protected static Schema.Attribute attribute(AttributeContainer attributeContainer, AttributeReference attributeReference) {
+    Schema.Attribute schemaAttribute = resolveAttribute(attributeContainer, attributeReference);
+    if (schemaAttribute == null) {
+      log.warn("Invalid filter: attribute '" + attributeReference.getFullyQualifiedAttributeName() + "' is NOT a valid SCIM attribute.");
+      return null;
     }
 
     // filter out fields like passwords that should not be queried against
