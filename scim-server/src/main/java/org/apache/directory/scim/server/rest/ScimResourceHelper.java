@@ -55,6 +55,7 @@ public final class ScimResourceHelper {
     WebApplicationExceptionMapper.class,
     UnsupportedOperationExceptionMapper.class,
     MutabilityExceptionMapper.class,
+    InvalidValueExceptionMapper.class,
     BulkPayloadTooLargeExceptionMapper.class,
     GenericExceptionMapper.class);
 

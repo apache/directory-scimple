@@ -23,6 +23,7 @@ import org.apache.directory.scim.spec.resources.ScimResource;
 import org.apache.directory.scim.spec.schema.Schema;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Predicate;
 
 
@@ -54,6 +55,24 @@ public final class FilterExpressions {
 
   public static <R> Predicate<R> inMemoryMap(FilterExpression expression, Schema schema) {
     return new InMemoryMapScimFilterMatcher<R>().apply(expression, schema);
+  }
+
+  /**
+   * Reads {@code "true"} or {@code "false"} (any case) as a Boolean. The filter parser has no schema, so
+   * {@code primary eq "True"}, which Microsoft's SCIM Validator sends, arrives as a String. Patch values have the same
+   * problem.
+   *
+   * @return the Boolean, or empty for anything else, including null
+   */
+  public static Optional<Boolean> toBoolean(Object value) {
+    if (value instanceof Boolean booleanValue) {
+      return Optional.of(booleanValue);
+    }
+    // parseBoolean("yes") is false, not an error, so check first
+    if (value instanceof String string && ("true".equalsIgnoreCase(string) || "false".equalsIgnoreCase(string))) {
+      return Optional.of(Boolean.parseBoolean(string));
+    }
+    return Optional.empty();
   }
 
   static class InMemoryMapScimFilterMatcher<R> extends InMemoryScimFilterMatcher<R> {

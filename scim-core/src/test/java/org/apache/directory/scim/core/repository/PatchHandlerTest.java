@@ -20,6 +20,7 @@
 package org.apache.directory.scim.core.repository;
 
 import org.apache.directory.scim.core.schema.SchemaRegistry;
+import org.apache.directory.scim.spec.exception.InvalidValueException;
 import org.apache.directory.scim.spec.exception.UnsupportedFilterException;
 import org.apache.directory.scim.spec.extension.EnterpriseExtension;
 import org.apache.directory.scim.spec.filter.FilterParseException;
@@ -36,6 +37,7 @@ import org.apache.directory.scim.spec.resources.ScimGroup;
 import org.apache.directory.scim.spec.resources.ScimUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.apache.directory.scim.spec.patch.PatchOperation.Type.*;
@@ -329,6 +331,49 @@ public class PatchHandlerTest {
     // Email.primary defaults to false
     assertThat(updatedUser.getEmails()).hasSize(2);
     assertThat(updatedUser.getEmails().get(0).getPrimary()).isFalse();
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = Type.class, names = {"ADD", "REPLACE"})
+  public void applyBooleanStringValue(Type type) {
+    // stored as a Boolean, so the old primary gets reset
+    PatchOperation op = patchOperation(type, "emails[type eq \"home\"].primary", "True");
+    ScimUser updatedUser = patchHandler.apply(user(), List.of(op));
+
+    assertThat(updatedUser.getEmails()).extracting(Email::getPrimary).containsExactly(false, true);
+  }
+
+  @ParameterizedTest
+  @EnumSource(value = Type.class, names = {"ADD", "REPLACE"})
+  public void applyInvalidBooleanValueIsRejected(Type type) {
+    PatchOperation op = patchOperation(type, "emails[type eq \"home\"].primary", "yes");
+    assertThatThrownBy(() -> patchHandler.apply(user(), List.of(op)))
+      .isInstanceOf(InvalidValueException.class);
+  }
+
+  @Test
+  public void applyAddWithBooleanStringFilterAndNoMatch() {
+    // the new item gets primary: true, not the string from the filter
+    PatchOperation op = patchOperation(ADD, "addresses[primary eq \"tRuE\"].postalCode", "99999");
+    ScimUser updatedUser = patchHandler.apply(user(), List.of(op));
+
+    assertThat(updatedUser.getAddresses()).singleElement()
+      .satisfies(address -> assertThat(address.getPrimary()).isTrue());
+  }
+
+  @Test
+  public void applyAddWithInvalidBooleanFilterAndNoMatchIsRejected() {
+    PatchOperation op = patchOperation(ADD, "addresses[primary eq \"yes\"].postalCode", "99999");
+    assertThatThrownBy(() -> patchHandler.apply(user(), List.of(op)))
+      .isInstanceOf(UnsupportedFilterException.class);
+  }
+
+  @Test
+  public void applyStringValueThatLooksBoolean() {
+    PatchOperation op = patchOperation(ADD, "emails[type eq \"home\"].display", "True");
+    ScimUser updatedUser = patchHandler.apply(user(), List.of(op));
+
+    assertThat(updatedUser.getEmails().get(1).getDisplay()).isEqualTo("True");
   }
 
   @Test
