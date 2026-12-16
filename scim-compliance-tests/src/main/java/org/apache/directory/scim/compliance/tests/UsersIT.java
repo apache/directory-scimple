@@ -208,6 +208,23 @@ public class UsersIT extends ScimpleITSupport {
   }
 
   @Test
+  @DisplayName("count=0 returns only totalResults")
+  public void countZeroReturnsTotalResults() {
+    String userName = get("/Users", Map.of("count", "1","startIndex", "1"))
+      .extract().jsonPath().get("Resources[0].userName");
+
+    get("/Users", Map.of("filter", "userName eq \"" + userName + "\"", "count", "0"))
+      .statusCode(200)
+      .contentType(SCIM_MEDIA_TYPE)
+      .body(
+        "schemas", contains(SCHEMA_LIST_RESPONSE),
+        "totalResults", is(1),
+        "itemsPerPage", is(0),
+        "Resources", empty()
+      );
+  }
+
+  @Test
   @DisplayName("Deactivate user with PATCH")
   public void deactivateWithPatch() {
     String body = "{" +
