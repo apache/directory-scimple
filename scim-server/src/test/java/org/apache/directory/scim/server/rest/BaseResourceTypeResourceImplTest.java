@@ -54,6 +54,7 @@ import org.apache.directory.scim.spec.extension.EnterpriseExtension;
 import org.apache.directory.scim.spec.extension.EnterpriseExtension.Manager;
 import org.apache.directory.scim.spec.phonenumber.PhoneNumberParseException;
 import org.apache.directory.scim.spec.filter.attribute.AttributeReferenceListWrapper;
+import org.apache.directory.scim.protocol.data.ListResponse;
 import org.apache.directory.scim.protocol.data.PatchRequest;
 import org.apache.directory.scim.protocol.data.SearchRequest;
 import org.apache.directory.scim.spec.resources.Address;
@@ -419,6 +420,98 @@ public class BaseResourceTypeResourceImplTest {
 
     PageRequest captured = ctxCaptor.getValue().getPageRequest().orElseThrow();
     assertThat(captured.getCount()).isEqualTo(50);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testFind_zeroCountReportsTotalResults() throws Exception {
+    // count=0 returns no resources, but totalResults must still be the number of matches
+    Repository<ScimUser> userRepository = mock(Repository.class);
+    UserResourceImpl impl = buildUserImplWithCeiling(50, userRepository);
+    when(userRepository.find(any(), any())).thenReturn(new FilterResponse<>(List.of(), 5));
+
+    SearchRequest searchRequest = new SearchRequest();
+    searchRequest.setAttributes(Collections.emptySet());
+    searchRequest.setExcludedAttributes(Collections.emptySet());
+    searchRequest.setCount(0);
+
+    Response response = impl.find(searchRequest);
+
+    // Resources is required when totalResults is non-zero; startIndex/itemsPerPage describe the empty page
+    assertThat(response.getStatus()).isEqualTo(Status.OK.getStatusCode());
+    ListResponse<ScimUser> listResponse = (ListResponse<ScimUser>) response.getEntity();
+    assertThat(listResponse.getTotalResults()).isEqualTo(5);
+    assertThat(listResponse.getResources()).isEmpty();
+    assertThat(listResponse.getItemsPerPage()).isZero();
+    assertThat(listResponse.getStartIndex()).isEqualTo(1);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testFind_emptyPageReportsTotalResults() throws Exception {
+    // a startIndex past the last match returns an empty page, but totalResults is unchanged
+    Repository<ScimUser> userRepository = mock(Repository.class);
+    UserResourceImpl impl = buildUserImplWithCeiling(50, userRepository);
+    when(userRepository.find(any(), any())).thenReturn(new FilterResponse<>(List.of(), 5));
+
+    SearchRequest searchRequest = new SearchRequest();
+    searchRequest.setAttributes(Collections.emptySet());
+    searchRequest.setExcludedAttributes(Collections.emptySet());
+    searchRequest.setStartIndex(11);
+    searchRequest.setCount(10);
+
+    Response response = impl.find(searchRequest);
+
+    assertThat(response.getStatus()).isEqualTo(Status.OK.getStatusCode());
+    ListResponse<ScimUser> listResponse = (ListResponse<ScimUser>) response.getEntity();
+    assertThat(listResponse.getTotalResults()).isEqualTo(5);
+    assertThat(listResponse.getResources()).isEmpty();
+    assertThat(listResponse.getItemsPerPage()).isZero();
+    assertThat(listResponse.getStartIndex()).isEqualTo(11);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testFind_noMatchesReturnsOnlyZeroTotalResults() throws Exception {
+    // no matches: unchanged behavior, totalResults=0 and no Resources/startIndex/itemsPerPage
+    Repository<ScimUser> userRepository = mock(Repository.class);
+    UserResourceImpl impl = buildUserImplWithCeiling(50, userRepository);
+    when(userRepository.find(any(), any())).thenReturn(new FilterResponse<>(List.of(), 0));
+
+    SearchRequest searchRequest = new SearchRequest();
+    searchRequest.setAttributes(Collections.emptySet());
+    searchRequest.setExcludedAttributes(Collections.emptySet());
+    searchRequest.setCount(10);
+
+    Response response = impl.find(searchRequest);
+
+    assertThat(response.getStatus()).isEqualTo(Status.OK.getStatusCode());
+    ListResponse<ScimUser> listResponse = (ListResponse<ScimUser>) response.getEntity();
+    assertThat(listResponse.getTotalResults()).isZero();
+    assertThat(listResponse.getResources()).isNull();
+    assertThat(listResponse.getItemsPerPage()).isNull();
+    assertThat(listResponse.getStartIndex()).isNull();
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void testFind_nullFilterResponseReportsZeroTotalResults() throws Exception {
+    // a repository that returns null still yields an empty ListResponse with totalResults=0
+    Repository<ScimUser> userRepository = mock(Repository.class);
+    UserResourceImpl impl = buildUserImplWithCeiling(50, userRepository);
+    when(userRepository.find(any(), any())).thenReturn(null);
+
+    SearchRequest searchRequest = new SearchRequest();
+    searchRequest.setAttributes(Collections.emptySet());
+    searchRequest.setExcludedAttributes(Collections.emptySet());
+
+    Response response = impl.find(searchRequest);
+
+    assertThat(response.getStatus()).isEqualTo(Status.OK.getStatusCode());
+    ListResponse<ScimUser> listResponse = (ListResponse<ScimUser>) response.getEntity();
+    assertThat(listResponse.getTotalResults()).isZero();
+    assertThat(listResponse.getResources()).isNull();
+    assertThat(listResponse.getItemsPerPage()).isNull();
   }
 
   private ScimUser getScimUser() throws PhoneNumberParseException {
