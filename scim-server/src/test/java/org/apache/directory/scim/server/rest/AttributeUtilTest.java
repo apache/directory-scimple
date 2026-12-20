@@ -47,7 +47,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.StringWriter;
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -520,8 +520,8 @@ public class AttributeUtilTest {
     group.setMembers(new ArrayList<>(Arrays.asList(member1, member2, member3)));
     Meta meta = new Meta();
     meta.setResourceType("Group");
-    meta.setCreated(LocalDateTime.now());
-    meta.setLastModified(LocalDateTime.now());
+    meta.setCreated(Instant.now());
+    meta.setLastModified(Instant.now());
     meta.setLocation("https://example.com/Groups/g1");
     group.setMeta(meta);
     return group;

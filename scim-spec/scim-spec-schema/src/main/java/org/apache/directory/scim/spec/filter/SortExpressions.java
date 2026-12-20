@@ -110,7 +110,7 @@ public final class SortExpressions {
       return stringA.compareTo(stringB);
     }
 
-    // Comparable types (LocalDateTime, Integer, etc.)
+    // Comparable types (Instant, Integer, etc.)
     if (a instanceof Comparable comparableA && a.getClass().isInstance(b)) {
       return comparableA.compareTo(b);
     }
