@@ -23,12 +23,22 @@ import org.apache.directory.scim.spec.exception.ScimResourceInvalidException;
 import org.apache.directory.scim.spec.filter.attribute.AttributeReference;
 import org.apache.directory.scim.spec.schema.AttributeContainer;
 import org.apache.directory.scim.spec.schema.Schema;
+import org.apache.directory.scim.spec.schema.ScimDateTimes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.OptionalInt;
 import java.util.function.Predicate;
 
 class InMemoryScimFilterMatcher<R> extends BaseFilterExpressionMapper<Predicate<R>> {
@@ -167,11 +177,13 @@ class InMemoryScimFilterMatcher<R> extends BaseFilterExpressionMapper<Predicate<
     }
 
     @Override
-    protected boolean test(Schema.Attribute attribute, Object actualValue) {
+    protected boolean test(Schema.Attribute attribute, Object value) {
 
-      if (actualValue == null) {
+      if (value == null) {
         return false;
       }
+      // a time is a SCIM string, so compare its JSON form, as a patch does
+      Object actualValue = value instanceof LocalTime time ? DateTimeFormatter.ISO_LOCAL_TIME.format(time) : value;
 
       if (attribute.isMultiValued()) {
         log.warn("Invalid expression, target is collection");
@@ -180,6 +192,10 @@ class InMemoryScimFilterMatcher<R> extends BaseFilterExpressionMapper<Predicate<
 
       CompareOperator op = expression.getOperation();
       Object compareValue = expression.getCompareValue();
+
+      if (attribute.getType() == Schema.Attribute.Type.DATE_TIME && compareValue != null && !isCustomFormat(actualValue)) {
+        return testDateTime(op, actualValue, compareValue);
+      }
 
       if (op == CompareOperator.EQ) {
         return eq(attribute, actualValue, compareValue);
@@ -208,6 +224,28 @@ class InMemoryScimFilterMatcher<R> extends BaseFilterExpressionMapper<Predicate<
       throw new ScimResourceInvalidException("Unsupported operation in filter: " + op.name());
     }
 
+    /**
+     * Compares dates by the moment they describe, as RFC 7644 section 3.4.2.2 requires. Either value can be a String,
+     * the filter parser has no schema, and patches are applied to a Map of JSON values.
+     */
+    private boolean testDateTime(CompareOperator op, Object actualValue, Object compareValue) {
+      OptionalInt comparison = compareDateTimes(toDateTime(actualValue), toDateTime(compareValue));
+      if (comparison.isEmpty()) {
+        return op == CompareOperator.NE;
+      }
+      int result = comparison.getAsInt();
+      return switch (op) {
+        case EQ -> result == 0;
+        case NE -> result != 0;
+        case GT -> result > 0;
+        case GE -> result >= 0;
+        case LT -> result < 0;
+        case LE -> result <= 0;
+        // the others only apply to strings
+        default -> false;
+      };
+    }
+
     private boolean eq(Schema.Attribute attribute, Object actualValue, Object compareValue)
     {
       if (isBooleanStringComparison(attribute, compareValue) || (isStringExpression(attribute, compareValue) && !attribute.isCaseExact())) {
@@ -231,6 +269,56 @@ class InMemoryScimFilterMatcher<R> extends BaseFilterExpressionMapper<Predicate<
 
       return false;
     }
+  }
+
+  /**
+   * True for a JSON value that isn't a SCIM dateTime. The attribute has its own adapter, so compare it as text.
+   */
+  private static boolean isCustomFormat(Object value) {
+    if (!(value instanceof String string)) {
+      return false;
+    }
+    try {
+      ScimDateTimes.parse(string);
+      return false;
+    } catch (DateTimeException e) {
+      return true;
+    }
+  }
+
+  private static TemporalAccessor toDateTime(Object value) {
+    return ScimDateTimes.parse(ScimDateTimes.formatAny(value).orElseGet(value::toString));
+  }
+
+  /**
+   * Compares two dates, as described by XML Schema's {@code dateTime} type.
+   * <p>
+   * If only one has an offset, the other could be in any time zone, so the order is only known if they are more than 14
+   * hours apart.
+   *
+   * @param left an OffsetDateTime or a LocalDateTime
+   * @param right an OffsetDateTime or a LocalDateTime
+   * @return less than, equal to, or greater than zero, or empty if the order is not known
+   */
+  private static OptionalInt compareDateTimes(TemporalAccessor left, TemporalAccessor right) {
+    if (left instanceof OffsetDateTime leftOffset && right instanceof OffsetDateTime rightOffset) {
+      return OptionalInt.of(leftOffset.toInstant().compareTo(rightOffset.toInstant()));
+    }
+    if (left instanceof LocalDateTime leftLocal && right instanceof LocalDateTime rightLocal) {
+      return OptionalInt.of(leftLocal.compareTo(rightLocal));
+    }
+    if (left instanceof LocalDateTime leftLocal) {
+      Instant instant = ((OffsetDateTime) right).toInstant();
+      if (leftLocal.toInstant(ZoneOffset.ofHours(-14)).isBefore(instant)) {
+        return OptionalInt.of(-1);
+      }
+      if (leftLocal.toInstant(ZoneOffset.ofHours(14)).isAfter(instant)) {
+        return OptionalInt.of(1);
+      }
+      return OptionalInt.empty();
+    }
+    OptionalInt reversed = compareDateTimes(right, left);
+    return reversed.isPresent() ? OptionalInt.of(-reversed.getAsInt()) : reversed;
   }
 
   private static class CompareOperatorPredicate<T> implements Predicate<T> {

@@ -21,7 +21,6 @@ package org.apache.directory.scim.spec.filter;
 
 import org.junit.jupiter.api.Test;
 
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -49,7 +48,7 @@ public class FilterBuilderEqualsTest {
   public void testEqualToStringDate() throws FilterParseException {
     Date now = new Date();
     Filter filter = FilterBuilder.create().equalTo("date.date", now).build();
-    Filter expected = new Filter("date.date EQ \"" + new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SS").format(now) + "\""); // FIXME: format is missing TZ
+    Filter expected = new Filter("date.date EQ \"" + DateTimeFormatter.ISO_INSTANT.format(now.toInstant()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
@@ -58,7 +57,7 @@ public class FilterBuilderEqualsTest {
   public void testEqualToStringLocalDate() throws FilterParseException {
     LocalDate now = LocalDate.now();
     Filter filter = FilterBuilder.create().equalTo("date.date", now).build();
-    Filter expected = new Filter("date.date EQ \"" + DateTimeFormatter.ISO_LOCAL_DATE.format(now) + "\"");
+    Filter expected = new Filter("date.date EQ \"" + DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(now.atStartOfDay()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
