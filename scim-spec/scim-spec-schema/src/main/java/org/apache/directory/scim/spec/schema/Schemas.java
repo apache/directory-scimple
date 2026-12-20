@@ -39,6 +39,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.*;
 
 public final class Schemas {
@@ -56,9 +57,11 @@ public final class Schemas {
     put(float.class, Schema.Attribute.Type.DECIMAL);
     put(Boolean.class, Schema.Attribute.Type.BOOLEAN);
     put(boolean.class, Schema.Attribute.Type.BOOLEAN);
-    put(LocalTime.class, Schema.Attribute.Type.DATE_TIME);
+    // a SCIM dateTime must have a date, so a time is a string
+    put(LocalTime.class, Schema.Attribute.Type.STRING);
     put(LocalDate.class, Schema.Attribute.Type.DATE_TIME);
     put(LocalDateTime.class, Schema.Attribute.Type.DATE_TIME);
+    put(OffsetDateTime.class, Schema.Attribute.Type.DATE_TIME);
     put(Date.class, Schema.Attribute.Type.DATE_TIME);
     put(Instant.class, Schema.Attribute.Type.DATE_TIME);
     put(byte[].class, Schema.Attribute.Type.BINARY);
