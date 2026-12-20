@@ -19,6 +19,7 @@
 
 package org.apache.directory.scim.server.rest;
 
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import com.fasterxml.jackson.jakarta.rs.json.JacksonXmlBindJsonProvider;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.ws.rs.core.MediaType;
@@ -29,11 +30,15 @@ import org.apache.directory.scim.protocol.Constants;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.core.MultivaluedMap;
 import jakarta.ws.rs.ext.Provider;
 import org.apache.directory.scim.protocol.data.ListResponse;
+import org.apache.directory.scim.spec.exception.InvalidValueException;
 import org.apache.directory.scim.spec.resources.ScimResource;
 import org.apache.directory.scim.spec.schema.ServiceProviderConfiguration;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.util.Set;
@@ -64,6 +69,22 @@ public class ScimJacksonXmlBindJsonProvider extends JacksonXmlBindJsonProvider {
   public boolean isReadable(Class<?> type, Type genericType, Annotation[] annotations, MediaType mediaType) {
     return super.isReadable(type, genericType, annotations, mediaType)
       && SUPPORTED_PACKAGES.contains(type.getPackage());
+  }
+
+  /**
+   * A value in the request body that doesn't fit its attribute's type, e.g. a date with a missing offset, is the
+   * client's fault. Caught here, and not with an exception mapper, so that the same exception from a repository that
+   * reads its own JSON stays a server error.
+   */
+  @Override
+  public Object readFrom(Class<Object> type, Type genericType, Annotation[] annotations, MediaType mediaType,
+                         MultivaluedMap<String, String> httpHeaders, InputStream entityStream) throws IOException {
+    try {
+      return super.readFrom(type, genericType, annotations, mediaType, httpHeaders, entityStream);
+    } catch (InvalidFormatException e) {
+      // not getMessage(), that includes the Java class of each parent
+      throw new InvalidValueException(e.getOriginalMessage(), e);
+    }
   }
 
   @Override

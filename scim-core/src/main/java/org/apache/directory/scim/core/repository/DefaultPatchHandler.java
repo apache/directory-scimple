@@ -21,6 +21,7 @@ package org.apache.directory.scim.core.repository;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.exc.InvalidFormatException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.apache.directory.scim.core.json.ObjectMapperFactory;
@@ -123,7 +124,16 @@ public class DefaultPatchHandler implements PatchHandler {
       }
 
     }
-    return (T) objectMapper.convertValue(sourceAsMap, original.getClass());
+    try {
+      return (T) objectMapper.convertValue(sourceAsMap, original.getClass());
+    } catch (IllegalArgumentException e) {
+      // a value that doesn't fit its attribute is the client's fault (400)
+      // rethrow anything else, e.g. a resource class Jackson can't build, so it stays a server error (500)
+      if (e.getCause() instanceof InvalidFormatException cause) {
+        throw new InvalidValueException("Invalid patch value: " + cause.getOriginalMessage(), e);
+      }
+      throw e;
+    }
   }
 
   private <T extends ScimResource> void apply(T source, Map<String, Object> sourceAsMap, final PatchOperation patchOperation) {
