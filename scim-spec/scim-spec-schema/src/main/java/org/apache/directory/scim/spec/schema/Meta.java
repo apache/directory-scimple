@@ -21,7 +21,7 @@ package org.apache.directory.scim.spec.schema;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 import jakarta.validation.constraints.Size;
 import jakarta.xml.bind.annotation.XmlAccessType;
@@ -30,7 +30,7 @@ import jakarta.xml.bind.annotation.XmlElement;
 import jakarta.xml.bind.annotation.XmlType;
 import jakarta.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
-import org.apache.directory.scim.spec.adapter.LocalDateTimeAdapter;
+import org.apache.directory.scim.spec.adapter.MetaDateAdapter;
 import org.apache.directory.scim.spec.annotation.ScimAttribute;
 import org.apache.directory.scim.spec.schema.Schema.Attribute.Mutability;
 
@@ -55,14 +55,14 @@ public class Meta implements Serializable {
   String resourceType;
   
   @XmlElement
-  @XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
+  @XmlJavaTypeAdapter(MetaDateAdapter.class)
   @ScimAttribute(mutability = Mutability.READ_ONLY, description = "The DateTime that the resource was added to the service provider.")
-  LocalDateTime created;
+  Instant created;
   
   @XmlElement
-  @XmlJavaTypeAdapter(LocalDateTimeAdapter.class)
+  @XmlJavaTypeAdapter(MetaDateAdapter.class)
   @ScimAttribute(mutability = Mutability.READ_ONLY, description = "The most recent DateTime that the details of this resource were updated at the service provider.")
-  LocalDateTime lastModified;
+  Instant lastModified;
   
   @XmlElement
   @ScimAttribute(mutability = Mutability.READ_ONLY, description = "The URI of the resource being returned.")
@@ -81,20 +81,20 @@ public class Meta implements Serializable {
     return this;
   }
 
-  public LocalDateTime getCreated() {
+  public Instant getCreated() {
     return this.created;
   }
 
-  public Meta setCreated(LocalDateTime created) {
+  public Meta setCreated(Instant created) {
     this.created = created;
     return this;
   }
 
-  public LocalDateTime getLastModified() {
+  public Instant getLastModified() {
     return this.lastModified;
   }
 
-  public Meta setLastModified(LocalDateTime lastModified) {
+  public Meta setLastModified(Instant lastModified) {
     this.lastModified = lastModified;
     return this;
   }

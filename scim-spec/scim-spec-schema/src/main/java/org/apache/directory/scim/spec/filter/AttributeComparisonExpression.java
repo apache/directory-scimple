@@ -20,13 +20,9 @@
 package org.apache.directory.scim.spec.filter;
 
 import java.io.Serial;
-import java.text.SimpleDateFormat;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Date;
 
 import org.apache.directory.scim.spec.filter.attribute.AttributeReference;
+import org.apache.directory.scim.spec.schema.ScimDateTimes;
 
 public final class AttributeComparisonExpression implements FilterExpression, ValueFilterExpression {
   @Serial
@@ -35,8 +31,6 @@ public final class AttributeComparisonExpression implements FilterExpression, Va
   private final CompareOperator operation;
   private final Object compareValue;
 
-  private static final String ISO_8601_DATE_FORMAT = "yyyy-MM-dd";
-  private static final String ISO_8601_DATE_TIME_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SS";
   private static final String QUOTE = "\"";
 
   public AttributeComparisonExpression(AttributeReference attributePath, CompareOperator operation, Object compareValue) {
@@ -60,24 +54,6 @@ public final class AttributeComparisonExpression implements FilterExpression, Va
     return unqualifiedAttributeName + " " + operation + " " + this.createCompareValueString();
   }
 
-  public static String toDateString(Date date) {
-    SimpleDateFormat dateFormat = new SimpleDateFormat(ISO_8601_DATE_FORMAT);
-    return dateFormat.format(date);
-  }
-  
-  public static String toDateTimeString(Date date) {
-    SimpleDateFormat dateTimeFormat = new SimpleDateFormat(ISO_8601_DATE_TIME_FORMAT);
-    return dateTimeFormat.format(date);
-  }
-  
-  public static String toDateString(LocalDate ld) {
-    return ld.format(DateTimeFormatter.ISO_DATE);
-  }
-  
-  public static String toDateTimeString(LocalDateTime ldt) {
-    return ldt.format(DateTimeFormatter.ISO_DATE_TIME);
-  }
-
   @Override
   public void setAttributePath(String urn, String parentAttributeName) {
     this.attributePath.setUrn(urn);
@@ -87,22 +63,12 @@ public final class AttributeComparisonExpression implements FilterExpression, Va
   }
 
   private String createCompareValueString() {
-    String compareValueString;
-
-    if (this.compareValue == null) {
-      compareValueString = "null";
-    } else if (this.compareValue instanceof String s) {
-      compareValueString = QUOTE + s + QUOTE;
-    } else if (this.compareValue instanceof Date date) {
-      compareValueString = QUOTE + toDateTimeString(date) + QUOTE;
-    } else if (this.compareValue instanceof LocalDate localDate) {
-      compareValueString = QUOTE + toDateString(localDate) + QUOTE;
-    } else if (this.compareValue instanceof LocalDateTime localDateTime) {
-      compareValueString = QUOTE + toDateTimeString(localDateTime) + QUOTE;
-    } else {
-      compareValueString = this.compareValue.toString();
+    if (this.compareValue instanceof String s) {
+      return QUOTE + s + QUOTE;
     }
-    return compareValueString;
+    return ScimDateTimes.formatAny(this.compareValue)
+      .map(dateTime -> QUOTE + dateTime + QUOTE)
+      .orElseGet(() -> String.valueOf(this.compareValue));
   }
 
   public AttributeReference getAttributePath() {

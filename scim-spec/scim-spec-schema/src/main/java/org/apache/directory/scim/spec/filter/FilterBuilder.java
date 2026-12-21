@@ -19,8 +19,10 @@
 
 package org.apache.directory.scim.spec.filter;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Date;
 import java.util.function.UnaryOperator;
 
@@ -75,6 +77,10 @@ public interface FilterBuilder {
 
   FilterBuilder equalTo(String key, LocalDateTime value);
 
+  FilterBuilder equalTo(String key, OffsetDateTime value);
+
+  FilterBuilder equalTo(String key, Instant value);
+
   <T extends Number> FilterBuilder equalTo(String key, T value);
 
   FilterBuilder equalNull(String key);
@@ -89,6 +95,10 @@ public interface FilterBuilder {
 
   FilterBuilder notEqual(String key, LocalDateTime value);
 
+  FilterBuilder notEqual(String key, OffsetDateTime value);
+
+  FilterBuilder notEqual(String key, Instant value);
+
   <T extends Number> FilterBuilder notEqual(String key, T value);
 
   FilterBuilder notEqualNull(String key);
@@ -101,6 +111,10 @@ public interface FilterBuilder {
 
   FilterBuilder greaterThan(String key, LocalDateTime value);
 
+  FilterBuilder greaterThan(String key, OffsetDateTime value);
+
+  FilterBuilder greaterThan(String key, Instant value);
+
   <T extends Number> FilterBuilder greaterThanOrEquals(String key, T value);
 
   FilterBuilder greaterThanOrEquals(String key, Date value);
@@ -108,6 +122,10 @@ public interface FilterBuilder {
   FilterBuilder greaterThanOrEquals(String key, LocalDate value);
 
   FilterBuilder greaterThanOrEquals(String key, LocalDateTime value);
+
+  FilterBuilder greaterThanOrEquals(String key, OffsetDateTime value);
+
+  FilterBuilder greaterThanOrEquals(String key, Instant value);
 
   <T extends Number> FilterBuilder lessThan(String key, T value);
 
@@ -117,6 +135,10 @@ public interface FilterBuilder {
 
   FilterBuilder lessThan(String key, LocalDateTime value);
 
+  FilterBuilder lessThan(String key, OffsetDateTime value);
+
+  FilterBuilder lessThan(String key, Instant value);
+
   <T extends Number> FilterBuilder lessThanOrEquals(String key, T value);
 
   FilterBuilder lessThanOrEquals(String key, Date value);
@@ -124,6 +146,10 @@ public interface FilterBuilder {
   FilterBuilder lessThanOrEquals(String key, LocalDate value);
 
   FilterBuilder lessThanOrEquals(String key, LocalDateTime value);
+
+  FilterBuilder lessThanOrEquals(String key, OffsetDateTime value);
+
+  FilterBuilder lessThanOrEquals(String key, Instant value);
 
   FilterBuilder endsWith(String key, String value);
 

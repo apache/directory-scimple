@@ -25,7 +25,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -94,7 +93,7 @@ public class FilterBuilderLessThanTest {
   public void testLessThanDate() throws FilterParseException {
     Date now = new Date();
     Filter filter = FilterBuilder.create().lessThan("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob LT \"" + new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SS").format(now) + "\""); // FIXME: format is missing TZ
+    Filter expected = new Filter("dog.dob LT \"" + DateTimeFormatter.ISO_INSTANT.format(now.toInstant()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
@@ -103,7 +102,7 @@ public class FilterBuilderLessThanTest {
   public void testLessThanLocalDate() throws FilterParseException {
     LocalDate now = LocalDate.now();
     Filter filter = FilterBuilder.create().lessThan("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob LT \"" + DateTimeFormatter.ISO_LOCAL_DATE.format(now) + "\"");
+    Filter expected = new Filter("dog.dob LT \"" + DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(now.atStartOfDay()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
@@ -156,7 +155,7 @@ public class FilterBuilderLessThanTest {
   public void testLessThanOrEqualsDate() throws FilterParseException {
     Date now = new Date();
     Filter filter = FilterBuilder.create().lessThanOrEquals("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob LE \"" + new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SS").format(now) + "\""); // FIXME: format is missing TZ
+    Filter expected = new Filter("dog.dob LE \"" + DateTimeFormatter.ISO_INSTANT.format(now.toInstant()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
@@ -165,7 +164,7 @@ public class FilterBuilderLessThanTest {
   public void testLessThanOrEqualsLocalDate()  throws FilterParseException {
     LocalDate now = LocalDate.now();
     Filter filter = FilterBuilder.create().lessThanOrEquals("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob LE \"" + DateTimeFormatter.ISO_LOCAL_DATE.format(now) + "\"");
+    Filter expected = new Filter("dog.dob LE \"" + DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(now.atStartOfDay()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }

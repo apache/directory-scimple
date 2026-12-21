@@ -20,8 +20,6 @@
 package org.apache.directory.scim.spec.schema;
 
 import java.time.Instant;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.TemporalAccessor;
 
 /**
  * The Mapper provides methods to bi-directionally transform SCIM attribute
@@ -34,7 +32,7 @@ import java.time.temporal.TemporalAccessor;
  *   Boolean   -> boolean   -> Boolean
  *   Decimal   -> decimal   -> Double
  *   Integer -  > integer   -> Long
- *   DateTime  -> dateTime  -> Date
+ *   DateTime  -> dateTime  -> Instant, or another type supported by ScimDateTimes
  *   Binary    -> binary    -> Byte[]
  *   Reference -> reference -> URN?
  *   Complex   -> complex   -> (Java Object as defined)
@@ -44,19 +42,16 @@ import java.time.temporal.TemporalAccessor;
  */
 public class Mapper {
 
-  DateTimeFormatter iso8601DateTimeFormatter = DateTimeFormatter.ISO_DATE_TIME;
-
   public Mapper() {
   }
 
   /**
-   * Converts an ISO 8601 DateTime string into the equivalent Java Date object.
+   * Converts an ISO 8601 DateTime string, which must have an offset, into the equivalent Java Instant.
    *
    * @param isodate the ISO 8601 DateTime to be converted.
    * @return the equivalent Java Instant object.
    */
   public Instant convertDateTime(String isodate) {
-    TemporalAccessor temporal = iso8601DateTimeFormatter.parse(isodate);
-    return Instant.from(temporal);
+    return ScimDateTimes.parseInstant(isodate);
   }
 }

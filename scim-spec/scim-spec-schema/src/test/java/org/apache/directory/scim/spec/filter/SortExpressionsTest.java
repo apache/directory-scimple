@@ -29,7 +29,8 @@ import org.apache.directory.scim.spec.schema.Schema;
 import org.apache.directory.scim.spec.schema.Schemas;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -49,11 +50,11 @@ class SortExpressionsTest {
 
   private static final Schema USER_SCHEMA = Schemas.schemaFor(ScimUser.class);
 
-  private static final LocalDateTime NOW = LocalDateTime.now();
+  private static final Instant NOW = Instant.now();
 
-  private static final ScimUser ALICE = user("alice", "Zulu", NOW.minusDays(2), NOW.minusDays(3));
+  private static final ScimUser ALICE = user("alice", "Zulu", NOW.minus(Duration.ofDays(2)), NOW.minus(Duration.ofDays(3)));
   private static final ScimUser BOB = user("bob", "Alpha", NOW, NOW);
-  private static final ScimUser CHARLIE = user("Charlie", "Mango", NOW.minusDays(1), NOW.minusDays(2));
+  private static final ScimUser CHARLIE = user("Charlie", "Mango", NOW.minus(Duration.ofDays(1)), NOW.minus(Duration.ofDays(2)));
   private static final ScimUser DAVE = userNoName("dave");
 
   private static final List<ScimUser> ALL_USERS = List.of(ALICE, BOB, CHARLIE, DAVE);
@@ -234,7 +235,7 @@ class SortExpressionsTest {
     return names;
   }
 
-  private static ScimUser user(String username, String familyName, LocalDateTime lastModified, LocalDateTime created) {
+  private static ScimUser user(String username, String familyName, Instant lastModified, Instant created) {
     ScimUser user = new ScimUser()
       .setUserName(username)
       .setActive(true)

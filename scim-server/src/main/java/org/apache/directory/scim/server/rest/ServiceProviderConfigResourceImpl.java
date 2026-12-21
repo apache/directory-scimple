@@ -19,7 +19,7 @@
 
 package org.apache.directory.scim.server.rest;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -74,7 +74,7 @@ public class ServiceProviderConfigResourceImpl implements ServiceProviderConfigR
     Meta meta = new Meta();
     String location = uriInfo.getAbsolutePath().toString();
     String resourceType = "ServiceProviderConfig";
-    LocalDateTime now = LocalDateTime.now();
+    Instant now = Instant.now();
 
     meta.setCreated(now);
     meta.setLastModified(now);

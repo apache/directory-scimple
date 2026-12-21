@@ -23,7 +23,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -92,7 +91,7 @@ public class FilterBuilderGreaterTest {
   public void testGreaterThanDate() throws FilterParseException {
     Date now = new Date();
     Filter filter = FilterBuilder.create().greaterThan("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob GT \"" + new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SS").format(now) + "\""); // FIXME: format is missing TZ
+    Filter expected = new Filter("dog.dob GT \"" + DateTimeFormatter.ISO_INSTANT.format(now.toInstant()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
@@ -101,16 +100,16 @@ public class FilterBuilderGreaterTest {
   public void testGreaterThanLocalDate() throws FilterParseException {
     LocalDate now = LocalDate.now();
     Filter filter = FilterBuilder.create().greaterThan("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob GT \"" + DateTimeFormatter.ISO_LOCAL_DATE.format(now) + "\"");
+    Filter expected = new Filter("dog.dob GT \"" + DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(now.atStartOfDay()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
 
   @Test
   public void testGreaterThanLocalDateTime() throws FilterParseException  {
-    LocalDate now = LocalDate.now();
+    LocalDateTime now = LocalDateTime.now();
     Filter filter = FilterBuilder.create().greaterThan("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob GT \"" + DateTimeFormatter.ISO_LOCAL_DATE.format(now) + "\"");
+    Filter expected = new Filter("dog.dob GT \"" + DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(now) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
@@ -153,7 +152,7 @@ public class FilterBuilderGreaterTest {
   public void testGreaterThanOrEqualsDate() throws FilterParseException {
     Date now = new Date();
     Filter filter = FilterBuilder.create().greaterThanOrEquals("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob GE \"" + new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SS").format(now) + "\""); // FIXME: format is missing TZ
+    Filter expected = new Filter("dog.dob GE \"" + DateTimeFormatter.ISO_INSTANT.format(now.toInstant()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }
@@ -162,7 +161,7 @@ public class FilterBuilderGreaterTest {
   public void testGreaterThanOrEqualsLocalDate()  throws FilterParseException {
     LocalDate now = LocalDate.now();
     Filter filter = FilterBuilder.create().greaterThanOrEquals("dog.dob", now).build();
-    Filter expected = new Filter("dog.dob GE \"" + DateTimeFormatter.ISO_LOCAL_DATE.format(now) + "\"");
+    Filter expected = new Filter("dog.dob GE \"" + DateTimeFormatter.ISO_LOCAL_DATE_TIME.format(now.atStartOfDay()) + "\"");
     // TODO: dates are parsed to strings, for now use string comparison
     assertThat(filter.getFilter()).isEqualTo(expected.getFilter());
   }

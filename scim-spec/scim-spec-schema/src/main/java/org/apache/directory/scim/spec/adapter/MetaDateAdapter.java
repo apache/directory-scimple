@@ -19,36 +19,35 @@
 
 package org.apache.directory.scim.spec.adapter;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-
 import jakarta.xml.bind.annotation.adapters.XmlAdapter;
+import org.apache.directory.scim.spec.schema.ScimDateTimes;
 
-public class Iso8601DateTimeAdapter extends XmlAdapter<String, Date> {
-  
-  private static final String ISO_8601_DATE_TIME_FORMAT = "yyyy-MM-dd'T'HH:mm:ss.SS";
-  private SimpleDateFormat dateFormat = new SimpleDateFormat(ISO_8601_DATE_TIME_FORMAT);
-  
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.TemporalAccessor;
+
+/**
+ * Converts the dates in {@link org.apache.directory.scim.spec.schema.Meta}, which are always written in UTC.
+ * <p>
+ * Older versions of SCIMple wrote these dates with no offset. Those are read as UTC, so that a client can still read
+ * resources from an older server.
+ */
+public class MetaDateAdapter extends XmlAdapter<String, Instant> {
+
   @Override
-  public String marshal(Date date)
-  {
-    if (date == null)
-    {
+  public Instant unmarshal(String value) {
+    if (value == null) {
       return null;
     }
-
-    return dateFormat.format(date);
+    TemporalAccessor dateTime = ScimDateTimes.parse(value);
+    return dateTime instanceof LocalDateTime localDateTime
+      ? localDateTime.toInstant(ZoneOffset.UTC)
+      : ScimDateTimes.parseInstant(value);
   }
 
   @Override
-  public Date unmarshal(String date) throws Exception
-  {
-    if (date == null || date.isEmpty())
-    {
-      return null;
-    }
-
-    return dateFormat.parse(date);
+  public String marshal(Instant value) {
+    return value == null ? null : ScimDateTimes.format(value);
   }
-
 }

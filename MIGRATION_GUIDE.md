@@ -191,6 +191,43 @@ public ScimUser patch(String id, List<PatchOperation> patchOperations,
 
 The minimum JDK version has changed from **JDK 11** to **JDK 17**.
 
+### Dates
+
+Dates are now read and written by their Java type. A SCIM `dateTime` must have a date and a time, and may have an offset ([RFC 7643 section 2.3.5](https://www.rfc-editor.org/rfc/rfc7643#section-2.3.5)).
+
+| Java type | JSON | When reading |
+|-----------|------|--------------|
+| `Instant`, `Date` | `2011-05-13T04:42:34Z` | Must have an offset |
+| `OffsetDateTime` | `2011-05-13T06:42:34+02:00` | Must have an offset, which is kept |
+| `LocalDateTime` | `2011-05-13T04:42:34` | Must not have an offset |
+| `LocalDate` | `1985-04-12T00:00:00` | Must not have an offset, and must be midnight |
+
+Extension attributes can use any of these types without an adapter. An `@XmlJavaTypeAdapter` on an attribute still takes priority.
+
+#### `Meta` Uses `Instant`
+
+`Meta.created` and `Meta.lastModified` are now `Instant` instead of `LocalDateTime`. They were written in the server's local time with no offset, so a client could not tell which moment they meant. They are now written in UTC.
+
+```java
+// Before
+meta.setLastModified(LocalDateTime.now());
+
+// After
+meta.setLastModified(Instant.now());
+```
+
+When reading `Meta`, a date with no offset, as older SCIMple versions wrote it, is read as UTC. If the older server was not running in UTC, the date is off by that server's offset.
+
+#### Other Changes
+
+- `Date` attributes are now a `dateTime` string. They were written as a number of milliseconds, which is not valid SCIM. Numbers are no longer read either, so upgrade clients and servers together, and convert any stored JSON.
+- The year must be from `0000` to `9999`. Use no value, instead of `Instant.MAX`, for a date that never comes.
+- A badly formatted value in a request body or a patch, e.g. a date with a missing offset, or `"yes"` for a boolean, now returns a `400` with `invalidValue`. It was a `500`.
+- `LocalTime` attributes are now a `string` in the schema, because a `dateTime` must have a date. They are written in ISO 8601 format, e.g. `12:30:00`, and no longer need an adapter.
+- `FilterBuilder` writes dates in the forms above, and also accepts `Instant` and `OffsetDateTime`. Use the same type as the attribute, e.g. an `Instant` for `meta.lastModified`. A class that implements `FilterBuilder` must add the new methods.
+- `LocalDateTimeAdapter` and `Iso8601DateTimeAdapter` are removed, remove the annotation from attributes that use them.
+- `AttributeComparisonExpression.toDateString()` and `toDateTimeString()` are removed, use `ScimDateTimes.format()`.
+
 ### Using ScimRequestContext
 
 The `ScimRequestContext` provides access to all request metadata:

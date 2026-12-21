@@ -21,10 +21,17 @@ package org.apache.directory.scim.spec.schema;
 
 import org.apache.directory.scim.spec.AllSchemaTypesExtension;
 import org.apache.directory.scim.spec.ComplexTypeExtension;
+import org.apache.directory.scim.spec.annotation.ScimAttribute;
+import org.apache.directory.scim.spec.annotation.ScimExtensionType;
+import org.apache.directory.scim.spec.resources.ScimExtension;
 import org.apache.directory.scim.spec.resources.ScimUser;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 public class SchemasTest {
@@ -554,5 +561,29 @@ public class SchemasTest {
 
   private AttributeAssert assertThat(Schema.Attribute attribute) {
     return new AttributeAssert(attribute);
+  }
+
+  @Test
+  public void dateAndTimeTypes() {
+    Schema dates = Schemas.schemaForExtension(DateTypesExtension.class);
+
+    assertThat(dates.getAttribute("offsetDateTime")).hasType(Schema.Attribute.Type.DATE_TIME);
+    assertThat(dates.getAttribute("localDateTime")).hasType(Schema.Attribute.Type.DATE_TIME);
+    assertThat(dates.getAttribute("localDate")).hasType(Schema.Attribute.Type.DATE_TIME);
+    // a SCIM dateTime must have a date
+    assertThat(dates.getAttribute("localTime")).hasType(Schema.Attribute.Type.STRING);
+  }
+
+  @ScimExtensionType(id = "urn:test:date-types", name = "DateTypes", description = "Date types")
+  private record DateTypesExtension(
+    @ScimAttribute OffsetDateTime offsetDateTime,
+    @ScimAttribute LocalDateTime localDateTime,
+    @ScimAttribute LocalDate localDate,
+    @ScimAttribute LocalTime localTime) implements ScimExtension {
+
+    @Override
+    public String getUrn() {
+      return "urn:test:date-types";
+    }
   }
 }

@@ -141,6 +141,24 @@ public class UsersIT extends ScimpleITSupport {
   }
 
   @Test
+  @DisplayName("Create user with an invalid value")
+  void createUserWithInvalidValue() {
+    String body = "{" +
+      "\"schemas\":[\"urn:ietf:params:scim:schemas:core:2.0:User\"]," +
+      "\"userName\":\"invalid-value@example.com\"," +
+      "\"active\":\"banana\"" +
+      "}";
+
+    post("/Users", body)
+      .statusCode(400)
+      .body(
+        "schemas", contains(SCHEMA_ERROR_RESPONSE),
+        "status", is("400"),
+        "scimType", is("invalidValue")
+      );
+  }
+
+  @Test
   @DisplayName("Update User")
   public void updateUser() {
 

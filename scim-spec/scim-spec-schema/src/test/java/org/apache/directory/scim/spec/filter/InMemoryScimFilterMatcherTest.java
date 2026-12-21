@@ -26,7 +26,8 @@ import org.apache.directory.scim.spec.schema.Schemas;
 import org.assertj.core.api.AbstractAssert;
 import org.junit.jupiter.api.Test;
 
-import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 public class InMemoryScimFilterMatcherTest {
@@ -160,10 +161,10 @@ public class InMemoryScimFilterMatcherTest {
 
   @Test
   public void metaMatches() {
-    FilterAssert.assertThat(FilterBuilder.create().lessThan("meta.lastModified", LocalDateTime.now()))
+    FilterAssert.assertThat(FilterBuilder.create().lessThan("meta.lastModified", Instant.now()))
       .matches(USER1);
 
-    FilterAssert.assertThat(FilterBuilder.create().greaterThan("meta.lastModified", LocalDateTime.now().minusYears(1)))
+    FilterAssert.assertThat(FilterBuilder.create().greaterThan("meta.lastModified", Instant.now().minus(Duration.ofDays(365))))
       .matches(USER1);
 
     FilterAssert.assertThat(FilterBuilder.create().greaterThanOrEquals("meta.lastModified", USER1.getMeta().getLastModified()))
@@ -226,7 +227,7 @@ public class InMemoryScimFilterMatcherTest {
           .setValue(givenName + "." + familyName + "@example.com")
       ));
 
-    user.setMeta(new Meta().setLastModified(LocalDateTime.now()));
+    user.setMeta(new Meta().setLastModified(Instant.now()));
 
     return user;
   }
