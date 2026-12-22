@@ -21,6 +21,7 @@ package org.apache.directory.scim.server.rest;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -245,24 +246,31 @@ public abstract class BaseResourceTypeResourceImpl<T extends ScimResource> imple
 
     FilterResponse<T> filterResp = repository.find(filter, requestContext);
 
-    // If no resources are found, we should still return a ListResponse with
-    // the totalResults set to 0;
+    // totalResults is the number of matches before pagination, so report it even when
+    // this page is empty, e.g. for count=0 or a startIndex past the last match.
+    // No repository response means no matches, so totalResults stays 0.
+    // (https://tools.ietf.org/html/rfc7644#section-3.4.2.4)
+    if (filterResp != null) {
+      listResponse.setTotalResults(filterResp.getTotalResults());
+    }
+
+    Collection<T> resources = filterResp != null && filterResp.getResources() != null
+      ? filterResp.getResources()
+      : Collections.emptyList();
+
+    // With no matches, return only totalResults=0. Otherwise this is a page of results:
+    // Resources is required when totalResults is non-zero, and startIndex and itemsPerPage
+    // are required for a page, even an empty one.
     // (https://tools.ietf.org/html/rfc7644#section-3.4.2)
-    if (filterResp == null || filterResp.getResources() == null || filterResp.getResources()
-                                                                             .isEmpty()) {
-      listResponse.setTotalResults(0);
-    } else {
-      log.debug("Find returned " + filterResp.getResources()
-                                            .size());
-      listResponse.setItemsPerPage(filterResp.getResources()
-                                             .size());
+    if (!resources.isEmpty() || listResponse.getTotalResults() > 0) {
+      log.debug("Find returned " + resources.size());
+      listResponse.setItemsPerPage(resources.size());
       int startIndex = Optional.ofNullable(request.getPageRequest().getStartIndex()).orElse(1);
       listResponse.setStartIndex(startIndex);
-      listResponse.setTotalResults(filterResp.getTotalResults());
 
       List<T> results = new ArrayList<>();
 
-      for (T resource : filterResp.getResources()) {
+      for (T resource : resources) {
 
         // Process Attributes
         resource = processFilterAttributeExtensions(repository, resource, attributeReferences, excludedAttributeReferences);
