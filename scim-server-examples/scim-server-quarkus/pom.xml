@@ -28,10 +28,7 @@
 
   <properties>
     <module.name>org.apache.directory.scim.example.quarkus</module.name>
-    <version.quarkus>3.40.1.1</version.quarkus>
     <max.jdk.version>17</max.jdk.version>
-    <!-- smallrye-private-key-pem-parser causes issues with the javadoc plugin due to the generated module name containing 'private' -->
-    <legacyMode>true</legacyMode>
     <!-- disable discovery of tests in other jars, tests are wrapped directly in this project to run with Quarkus -->
     <dependenciesToScan />
   </properties>
@@ -41,7 +38,7 @@
       <dependency>
         <groupId>io.quarkus.platform</groupId>
         <artifactId>quarkus-bom</artifactId>
-        <version>${version.quarkus}</version>
+        <version>${version.quarkus3}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
@@ -127,7 +124,7 @@
       <plugin>
         <groupId>io.quarkus.platform</groupId>
         <artifactId>quarkus-maven-plugin</artifactId>
-        <version>${version.quarkus}</version>
+        <version>${version.quarkus3}</version>
         <extensions>true</extensions>
         <executions>
           <execution>
