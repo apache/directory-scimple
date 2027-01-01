@@ -37,11 +37,11 @@
 
   <dependencyManagement>
     <dependencies>
-      <!-- the quarkus bom only manages 'rest-assured', align the rest of the rest-assured modules to the same version -->
+      <!-- import before the quarkus bom, to avoid its older rest-assured version -->
       <dependency>
         <groupId>io.rest-assured</groupId>
         <artifactId>rest-assured-bom</artifactId>
-        <version>6.3.0</version>
+        <version>${version.rest-assured}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
