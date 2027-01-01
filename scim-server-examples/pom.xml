@@ -76,4 +76,17 @@
     </pluginManagement>
   </build>
 
+  <profiles>
+    <profile>
+      <!-- Quarkus 4 requires Java 21, only build it when running on a Java 21+ JDK -->
+      <id>quarkus-4</id>
+      <activation>
+        <jdk>[21,)</jdk>
+      </activation>
+      <modules>
+        <module>scim-server-quarkus-4</module>
+      </modules>
+    </profile>
+  </profiles>
+
 </project>
