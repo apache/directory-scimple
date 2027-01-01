@@ -31,8 +31,10 @@ public class SpringScimServer implements EmbeddedServerExtension.ScimTestServer 
 
   @Override
   public URI start(int port) {
+    // force localhost only, to avoid port conflicts with other test servers on macOS
     context = SpringApplication.run(ScimpleSpringApp.class,
       "--server.servlet.context-path=/v2",
+      "--server.address=localhost",
       "--server.port=" + port
     );
     return URI.create("http://localhost:" + port + "/v2");
