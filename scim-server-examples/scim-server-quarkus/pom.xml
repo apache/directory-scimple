@@ -35,6 +35,14 @@
 
   <dependencyManagement>
     <dependencies>
+      <!-- import before the quarkus bom, to avoid its older rest-assured version -->
+      <dependency>
+        <groupId>io.rest-assured</groupId>
+        <artifactId>rest-assured-bom</artifactId>
+        <version>${version.rest-assured}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>io.quarkus.platform</groupId>
         <artifactId>quarkus-bom</artifactId>

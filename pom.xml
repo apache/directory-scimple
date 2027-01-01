@@ -56,6 +56,7 @@
     <version.jersey4>4.0.3</version.jersey4>
     <version.quarkus3>3.40.2.1</version.quarkus3>
     <version.quarkus4>4.0.2.1</version.quarkus4>
+    <version.rest-assured>7.0.1</version.rest-assured>
     <!-- default surefire/failsafe arg lines to empty-->
     <jacoco.argline />
     <jacoco.it.argline />
@@ -244,7 +245,7 @@
         <groupId>io.rest-assured</groupId>
         <artifactId>rest-assured-bom</artifactId>
         <type>pom</type>
-        <version>7.0.1</version>
+        <version>${version.rest-assured}</version>
         <scope>import</scope>
       </dependency>
       <dependency>
